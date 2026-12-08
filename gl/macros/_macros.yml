@@ -1,0 +1,12 @@
+macros:
+  - name: is_round_amount
+    description: >
+      Returns a boolean expression that is true when the column is an exact
+      multiple of `multiple` (e.g. 100 → 500.00, 1200.00). Uses mod() under the hood.
+    arguments:
+      - name: column
+        type: string
+        description: Column name or SQL expression
+      - name: multiple
+        type: integer
+        description: The round multiple, e.g. 100 or 1000.

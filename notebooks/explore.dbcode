@@ -294,13 +294,24 @@ cells:
       runme.dev/id: 01M8AEZCKXHK1EBA4HV0CGW8Y0
   - kind: 1
     languageId: markdown
-    value: |-
-      ## Next
+    value: >-
+      ## 6. Round Number Entries
 
-      - Missing values and basic statistics (`SUMMARIZE journal_entries`)
-      - Users posting to accounts they rarely touch
-      - Compare entry ID prefixes (`a_`, `f_`, `x_`) against the `label` column
+      - Identify entries where amounts are round numbers (e.g., multiples of 10,
+      100, 1000)
+
+      - Round number entries can indicate potential manual adjustments or
+      estimates
     metadata: {}
+  - kind: 2
+    languageId: sql
+    value: |-
+      SELECT
+          *
+      FROM journal_entries
+      WHERE MOD(amount, 100) = 0
+    metadata:
+      runme.dev/id: 01M99FQD3BRTADT4BEA69PJN38
 metadata:
   conn:
     id: 4l3NemJ-CRVMMy1SKxw0s

@@ -25,3 +25,11 @@ models:
       +materialized: view
     marts:
       +materialized: table
+
+# Journal entry test thresholds
+vars:
+  # JET 02 round amounts: "round" = exact multiple of this value
+  jet_02_round_multiple: 100
+  # Use a larger threshold for header level as compared to line-level flagging
+  jet_02_entries_min_amount: 1000
+  jet_02_lines_min_amount: 100

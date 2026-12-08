@@ -49,3 +49,115 @@ models:
         description: rank() of amount within the posting month, 1 = largest. Ties share a rank.
         constraints:
           - type: not_null
+
+  - name: jet_02_round_amounts__entries
+    description: >
+      Journal Entry Test 02: Entries with a round total, i.e. a multiple of
+      jet_02_round_multiple and at least jet_02_entries_min_amount (vars in dbt_project.yml).
+      Round totals often point to manual entries or estimates. If only the net line
+      is round and tax makes the total uneven, the entry shows up in
+      jet_02_round_amounts__lines instead.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: journal_entry_id
+        data_type: varchar
+        description: Journal entry identifier (posting_id in the source).
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests:
+          - unique
+      - name: posting_date
+        data_type: date
+        description: Date that determines the accounting period the entry is recorded in.
+      - name: entered_at
+        data_type: timestamp
+        description: System timestamp when the entry was keyed into the ledger.
+      - name: posted_by
+        data_type: varchar
+        description: User who entered the journal entry.
+      - name: line_count
+        data_type: bigint
+        description: Number of posting lines in the entry (at least 2 under double-entry).
+      - name: amount
+        data_type: decimal(18, 2)
+        description: >
+          Total entry amount (debit_total). Debits equal credits for every entry, so
+          this is the entry size regardless of side.
+        data_tests:
+          - is_round_amount:
+              arguments:
+                multiple: "{{ var('jet_02_round_multiple') }}"
+      - name: is_anomaly
+        data_type: boolean
+        description: Ground-truth label from the dataset; true if the entry is a seeded anomaly.
+      - name: anomaly_type_code
+        data_type: bigint
+        description: Anomaly scenario number from the dataset; 0 = not an anomaly.
+
+  - name: jet_02_round_amounts__lines
+    description: >
+      Journal Entry Test 02 (lines): posting lines with a round amount, i.e. a
+      multiple of jet_02_round_multiple and at least jet_02_lines_min_amount (vars in
+      dbt_project.yml). This picks up round net amounts that the header level (entries) test
+      misses. As an example, 200.00 of merchandise plus 38.00 tax gives an entry total
+      of 238.00, which isn't round. An entry can show up more than once here if more
+      than one of its lines is round.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: posting_line_id
+        data_type: bigint
+        description: Row number from the landing CSV. The source has no other line ID.
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests:
+          - unique
+      - name: journal_entry_id
+        data_type: varchar
+        description: The journal entry this line belongs to. Joins to int_journal_entry_headers.
+        constraints:
+          - type: not_null
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_journal_entry_headers')
+                field: journal_entry_id
+      - name: posting_date
+        data_type: date
+        description: Date that determines the accounting period the entry is recorded in.
+      - name: entered_at
+        data_type: timestamp
+        description: System timestamp when the entry was keyed into the ledger.
+      - name: posted_by
+        data_type: varchar
+        description: User who entered the journal entry.
+      - name: account_number
+        data_type: varchar
+        description: GL account the line is posted to.
+      - name: account_name
+        data_type: varchar
+        description: Name of the GL account.
+      - name: debit_credit
+        data_type: varchar
+        description: D = debit, C = credit.
+      - name: amount
+        data_type: decimal(18, 2)
+        description: Line amount, always positive. Use debit_credit for the side.
+        data_tests:
+          - is_round_amount:
+              arguments:
+                multiple: "{{ var('jet_02_round_multiple') }}"
+      - name: description
+        data_type: varchar
+        description: Posting text from the source, e.g. "Rent July".
+      - name: is_anomaly
+        data_type: boolean
+        description: Anomaly label from the dataset. True if the line is part of a planted anomaly.
+      - name: anomaly_type_code
+        data_type: bigint
+        description: Anomaly scenario number from the dataset; 0 = not an anomaly.
