@@ -312,6 +312,32 @@ cells:
       WHERE MOD(amount, 100) = 0
     metadata:
       runme.dev/id: 01M99FQD3BRTADT4BEA69PJN38
+  - kind: 1
+    languageId: markdown
+    value: >-
+      ## 7. Round Number Decimals
+
+      - Identify entries where amounts do not have decimal places e.g. 100.00,
+      250.00, etc
+
+      - Round number decimals can indicate potential manual adjustments or
+      estimates
+
+      - 748 lines of 1,000+ have no cents, and 30 of them (4.0%) are labeled
+      anomalies. Anomalies are only about 0.8% of the lines in the entire
+      dataset.
+    metadata: {}
+  - kind: 2
+    languageId: sql
+    value: |-
+      SELECT
+          *
+      FROM journal_entries
+      WHERE
+          MOD(amount, 1) = 0
+          AND abs(amount) >= 1000
+    metadata:
+      runme.dev/id: 01M99RQRBB84EDT413DVVFJEV3
 metadata:
   conn:
     id: 4l3NemJ-CRVMMy1SKxw0s

@@ -161,3 +161,68 @@ models:
       - name: anomaly_type_code
         data_type: bigint
         description: Anomaly scenario number from the dataset; 0 = not an anomaly.
+
+  - name: jet_03_whole_amounts__lines
+    description: >
+      Journal Entry Test 03 (lines): posting lines with no cents, i.e. a multiple of
+      jet_03_whole_multiple and at least jet_03_lines_min_amount (vars in
+      dbt_project.yml). Most amounts in a ledger come out of calculations or invoices
+      and have cents, e.g. 1,249.37. A line of exactly 1,250.00 is more likely to have
+      been typed in by hand or estimated. Every line in JET 02 above the same minimum
+      also shows up here, since a multiple of 100 has no cents either.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: posting_line_id
+        data_type: bigint
+        description: Row number from the landing CSV. The source has no other line ID.
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests:
+          - unique
+      - name: journal_entry_id
+        data_type: varchar
+        description: The journal entry this line belongs to. Joins to int_journal_entry_headers.
+        constraints:
+          - type: not_null
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_journal_entry_headers')
+                field: journal_entry_id
+      - name: posting_date
+        data_type: date
+        description: Date that determines the accounting period the entry is recorded in.
+      - name: entered_at
+        data_type: timestamp
+        description: System timestamp when the entry was keyed into the ledger.
+      - name: posted_by
+        data_type: varchar
+        description: User who entered the journal entry.
+      - name: account_number
+        data_type: varchar
+        description: GL account the line is posted to.
+      - name: account_name
+        data_type: varchar
+        description: Name of the GL account.
+      - name: debit_credit
+        data_type: varchar
+        description: D = debit, C = credit.
+      - name: amount
+        data_type: decimal(18, 2)
+        description: Line amount, always positive. Use debit_credit for the side.
+        data_tests:
+          - is_round_amount:
+              arguments:
+                multiple: "{{ var('jet_03_whole_multiple') }}"
+      - name: description
+        data_type: varchar
+        description: Posting text from the source, e.g. "Rent July".
+      - name: is_anomaly
+        data_type: boolean
+        description: Anomaly label from the dataset. True if the line is part of a planted anomaly.
+      - name: anomaly_type_code
+        data_type: bigint
+        description: Anomaly scenario number from the dataset. 0 means not an anomaly.

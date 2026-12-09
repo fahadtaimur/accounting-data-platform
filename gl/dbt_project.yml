@@ -33,3 +33,6 @@ vars:
   # Use a larger threshold for header level as compared to line-level flagging
   jet_02_entries_min_amount: 1000
   jet_02_lines_min_amount: 100
+  # JET 03 whole amounts modulus
+  jet_03_whole_multiple: 1
+  jet_03_lines_min_amount: 1000

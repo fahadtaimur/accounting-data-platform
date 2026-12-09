@@ -1,7 +1,14 @@
 # accounting-data-platform
 
-A dbt + DuckDB project that models a general ledger. It starts local
-(DuckDB + Parquet) and will move to AWS (dbt + Athena) later.
+Audit analytics on a general ledger, built with dbt. The project runs journal entry
+tests (JETs) over every posting, the kind of checks auditors use to find entries
+worth a closer look: unusually large amounts, round numbers, odd timing, unexpected
+users. The end goal is a risk ranking that combines these tests and puts the most
+suspicious entries at the top.
+
+The data is a public synthetic ledger with labeled anomalies, so every test can be
+measured against what's actually wrong. It runs locally on DuckDB and Parquet, and
+the same dbt models will move to AWS Athena.
 
 ## Objectives
 
@@ -23,14 +30,53 @@ A dbt + DuckDB project that models a general ledger. It starts local
 | Query engine   | DuckDB             | Athena           |
 | Transformation | dbt (`dbt-duckdb`) | dbt (`dbt-athena`) |
 
+## Journal entry tests (JETs)
+
+Each JET is a dbt model in `gl/models/marts/`. Thresholds are dbt vars in
+`gl/dbt_project.yml`.
+
+| JET | Model | Grain | Flags | Why it matters |
+| --- | --- | --- | --- | --- |
+| 01 | `jet_01_top_entries_by_month` | Entry | 10 largest entries per posting month (ties included) | Large entries carry the most impact of a potential material misstatement |
+| 02 | `jet_02_round_amounts__entries` | Entry | Entry totals that are a multiple of 100, from 1,000 up | Round totals often mean a manual entry or an estimate |
+| 02 | `jet_02_round_amounts__lines` | Line | Line amounts that are a multiple of 100, from 100 up | Catches round net amounts hidden by tax in the entry total |
+| 03 | `jet_03_whole_amounts__lines` | Line | Line amounts with no cents, from 1,000 up | Calculated amounts usually have cents, typed-in ones or estimates may not |
+
 ## Getting started
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+.
+Requires [uv](https://docs.astral.sh/uv/), Python 3.12+ and `make`.
 
 ```bash
+# Clone the repo
+git clone <this repo> && cd accounting-data-platform
+
+# Install Python, dbt and DuckDB into .venv
 uv sync
-uv run dbt --version
+
+# Download the dataset from Zenodo into data/landing/
+make data
+
+# Convert the CSV to typed Parquet in data/raw/
+make raw
+
+# Build all dbt models and run every test
+make dbt-build
+
+# Browse model docs and lineage at http://localhost:8080
+make dbt-docs
 ```
+
+Other targets: `make dbt-run` (models only, no tests) and `make dbt-test` (tests
+only, on models that are already built).
+
+Results land in `data/warehouse.duckdb`. Open it with any DuckDB client, e.g.:
+
+```sql
+select * from main.jet_01_top_entries_by_month order by posting_month, amount_rank;
+```
+
+If a dbt command fails with a lock error, close any other connection to
+`warehouse.duckdb` first. DuckDB allows only one process to write to the file.
 
 ## Data
 
@@ -59,7 +105,17 @@ repo are changes made by this project, not by the original authors.
 
 ## Status
 
-Early setup. More to come.
+Local pipeline and the first three JETs are built and tested.
+
+## Where this is going
+
+- More JETs: timing, users, account combinations, rare accounts, duplicates
+- A risk ranking that combines the JETs, scored against the labeled anomalies
+- CI with GitHub Actions, then Athena on AWS
+- Continuous monitoring: replay the ledger month by month with Airflow
+- An autoencoder for anomaly detection, compared with the rule-based JETs
+- A Bedrock agent that researches flagged entries with tools, to support or
+  challenge the risk ranking
 
 ## License
 
