@@ -338,6 +338,84 @@ cells:
           AND abs(amount) >= 1000
     metadata:
       runme.dev/id: 01M99RQRBB84EDT413DVVFJEV3
+  - kind: 1
+    languageId: markdown
+    value: >-
+      ## 8. User Analysis
+
+      - We would expect users to post in specific accounts given a strong
+      control environment and segregation of duties
+
+      - Perform user analysis at two levels:
+        - How much does a user post to a specific account?
+        - How much of an account's total activity is contributed by a specific user
+
+      **Findings**
+
+      - The 1% user check flags 639 entries and 62 of them are anomalies (9.7%).
+      Almost all of those are on bank account 1200. That account barely gets
+      used by anyone (60 entries over two years), so this is really picking up a
+      rare account, not a rare user.
+
+      - The account side at 10% flags 17k+ entries. Not useful currently.
+    metadata: {}
+  - kind: 2
+    languageId: sql
+    value: |
+      SELECT
+          "user",
+          gl_account,
+          gl_account_name,
+          COUNT(DISTINCT posting_id) AS user_account_entries
+      FROM journal_entries
+      GROUP BY "user", gl_account, gl_account_name
+      ORDER BY user_account_entries
+    metadata:
+      runme.dev/id: 01M9HGF0Y8HGQJ6XFRW2Z9H9YD
+  - kind: 2
+    languageId: sql
+    value: >
+      WITH user_account AS (
+          SELECT
+              "user",
+              gl_account,
+              COUNT(DISTINCT posting_id) AS user_account_entries
+          FROM journal_entries
+          GROUP BY "user", gl_account
+      ),
+
+      ratios AS (
+          SELECT
+              *,
+              -- how much of this user's activity contribute to this account
+              CAST(user_account_entries AS DOUBLE) / SUM(user_account_entries) OVER (PARTITION BY "user") AS share_of_user,
+              -- what share of this accounts activity comes from this user
+              CAST(user_account_entries AS DOUBLE) / SUM(user_account_entries) OVER (PARTITION BY gl_account) AS share_of_account
+          FROM user_account
+      ),
+
+      flagged AS (
+          SELECT
+              j.*,
+              s.share_of_user,
+              s.share_of_account,
+              -- thresholds set by audit judgement, then checked against the labels
+              s.share_of_user <= 0.01 AS is_rare_account_for_user,
+              s.share_of_account <= 0.10 AS is_rare_user_for_account
+          FROM journal_entries j
+          JOIN ratios s USING ("user", gl_account)
+      )
+
+      SELECT
+          *
+      FROM flagged f
+
+      WHERE
+          is_rare_account_for_user
+          -- The user-account test mostly found a rare account, not a rare user
+          -- OR is_rare_user_for_account
+    metadata:
+      runme.dev/id: 01M9HERXPTTQ41W1BGBRHW2N57
 metadata:
   conn:
     id: 4l3NemJ-CRVMMy1SKxw0s
