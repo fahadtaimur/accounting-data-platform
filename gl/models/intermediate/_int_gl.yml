@@ -1,15 +1,47 @@
 models:
   - name: int_journal_entry_headers
-    description: One row per journal entry (header view).
+    description: >
+      One row per journal entry, rebuilt from the posting lines. Dates and user come
+      from the lines (they're the same on every line of an entry), and the totals are
+      summed across lines.
     columns:
       - name: journal_entry_id
+        description: Journal entry identifier (posting_id in the source).
         data_tests:
           - not_null
           - unique
       - name: posting_date
+        description: Date that determines the accounting period the entry is recorded in.
         data_tests:
           - not_null
       - name: line_count
-        description: Number of posting lines in the entry
+        description: Number of posting lines in the entry.
         data_tests:
           - not_null
+
+  - name: int_user_account_activity
+    description: >
+      One row per user and account, with how many entries the user posted to that
+      account. Used by the user-focused JETs to tell normal activity from unusual
+      activity. The two shares look at the same count from both sides: how much of
+      the user's work goes to the account, and how much of the account's activity
+      comes from the user.
+    columns:
+      - name: posted_by
+        description: User who entered the entries.
+        data_tests:
+          - not_null
+      - name: account_number
+        description: GL account the user posted to.
+        data_tests:
+          - not_null
+      - name: user_account_entries
+        description: Number of journal entries this user posted to this account.
+      - name: share_of_user
+        description: >
+          This account's share of all the user's entries. 0.01 means 1% of what the
+          user posts goes to this account.
+      - name: share_of_account
+        description: >
+          This user's share of all entries on the account. 0.08 means the user posted
+          8% of the account's entries.
