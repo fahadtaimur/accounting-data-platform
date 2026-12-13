@@ -36,3 +36,5 @@ vars:
   # JET 03 whole amounts modulus
   jet_03_whole_multiple: 1
   jet_03_lines_min_amount: 1000
+  # JET 04: flag lines where the account is at most this share of the user's entries
+  jet_04_max_share_of_user: 0.01

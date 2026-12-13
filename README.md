@@ -41,6 +41,7 @@ Each JET is a dbt model in `gl/models/marts/`. Thresholds are dbt vars in
 | 02 | `jet_02_round_amounts__entries` | Entry | Entry totals that are a multiple of 100, from 1,000 up | Round totals often mean a manual entry or an estimate |
 | 02 | `jet_02_round_amounts__lines` | Line | Line amounts that are a multiple of 100, from 100 up | Catches round net amounts hidden by tax in the entry total |
 | 03 | `jet_03_whole_amounts__lines` | Line | Line amounts with no cents, from 1,000 up | Calculated amounts usually have cents, typed-in ones or estimates may not |
+| 04 | `jet_04_rare_account_users` | Line | Postings to an account that makes up 1% or less of the user's entries | Users usually stick to the accounts their role covers |
 
 ## Getting started
 
