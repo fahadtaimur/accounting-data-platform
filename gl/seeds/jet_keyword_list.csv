@@ -1,0 +1,54 @@
+keyword,category
+per,instruction
+approved by,instruction
+on behalf of,instruction
+as instructed,instruction
+ceo,instruction
+cfo,instruction
+director,instruction
+override,manual
+manual,manual
+top side,manual
+topside,manual
+adjust,correction
+adjustment,correction
+correct,correction
+correction,correction
+corrected,correction
+error,correction
+mistake,correction
+wrong,correction
+fix,correction
+duplicate,correction
+reclass,correction
+mispost,correction
+reversal,reversal
+reverse,reversal
+reversed,reversal
+credit note,reversal
+write off,write_off
+write-off,write_off
+writeoff,write_off
+suspense,vague
+plug,vague
+balancing,vague
+misc,vague
+miscellaneous,vague
+sundry,vague
+various,vague
+unknown,vague
+tbd,vague
+temp,vague
+test,vague
+dummy,vague
+urgent,pressure
+asap,pressure
+rush,pressure
+fraud,red_flag
+kickback,red_flag
+bribe,red_flag
+gift,red_flag
+confidential,red_flag
+do not,red_flag
+related party,related_party
+shareholder,related_party

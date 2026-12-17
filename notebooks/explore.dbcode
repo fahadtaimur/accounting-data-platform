@@ -416,6 +416,75 @@ cells:
           -- OR is_rare_user_for_account
     metadata:
       runme.dev/id: 01M9HERXPTTQ41W1BGBRHW2N57
+  - kind: 1
+    languageId: markdown
+    value: >-
+      ## 9. Keywords Analysis
+
+      - Search the descriptions for words that usually show up on manual or
+      risky postings
+        - Things like "urgent", "misc", "suspense", "error", "reversal", or a name ("per John")
+        - Keyword list is in gl/seeds/jet_keyword_list.csv so dbt can use it later too
+      - Matching on whole words only, otherwise "per" picks up "Paper"
+
+      - NLP could do more here but a keyword list is where most audit teams
+      start
+
+
+      **Findings**
+
+
+      - Only matches are "reversal" and "credit note" (90 lines each), and none
+      of them are anomalies.
+
+      - Descriptions in this dataset are pretty basic, mostly product names, so
+      not much to work with.
+
+      - On a real ledger I'd expect a lot more hits. In my experience most of
+      them end up being errors or corrections, keywords on their own rarely find
+      fraud.
+
+      - A combination of one or more keywords and other risk indicators (like
+      unusual amounts or rare accounts) is more likely to point to genuine
+      anomalies.
+    metadata: {}
+  - kind: 2
+    languageId: sql
+    value: |-
+      -- Preview of keywords, categories created as seed data
+      SELECT * FROM read_csv('gl/seeds/jet_keyword_list.csv')
+      ORDER BY keyword
+      LIMIT 20;
+    metadata:
+      runme.dev/id: 01MA331K3QFAHMZN8A4A2N3TRD
+  - kind: 2
+    languageId: sql
+    value: |-
+      -- Quick keyword flagging using pattern matching
+      WITH keywords AS (
+          SELECT
+              keyword,
+              category,
+          FROM read_csv('gl/seeds/jet_keyword_list.csv')
+      ),
+      journal_descriptions AS (
+          SELECT DISTINCT text
+          FROM journal_entries
+      )
+      SELECT
+          jd.text,
+          k.keyword,
+          k.category
+      FROM journal_descriptions AS jd
+      INNER JOIN keywords AS k
+          ON regexp_matches(lower(jd.text), '\b' || k.keyword || '\b')
+    metadata:
+      runme.dev/id: 01MA32MWV0JRVFJZ7NGXTE5KMK
+  - kind: 2
+    languageId: sql
+    value: ""
+    metadata:
+      runme.dev/id: 01MA33RG42D82DJTMP0WAHWF7R
 metadata:
   conn:
     id: 4l3NemJ-CRVMMy1SKxw0s
