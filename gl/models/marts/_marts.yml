@@ -295,3 +295,77 @@ models:
       - name: anomaly_type_code
         data_type: bigint
         description: Anomaly scenario number from the dataset. 0 means not an anomaly.
+
+  - name: jet_05_keywords
+    description: >
+      Journal Entry Test 05 (lines): postings whose description contains one or
+      more words from the jet_keyword_list seed, like "error", "urgent" or "per".
+      Only whole words count. Each line shows every keyword it matched, so an
+      entry with several hits stands out. In this data only "reversal" and
+      "credit note" come up, and none of those lines are anomalies by themselves.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: posting_line_id
+        data_type: bigint
+        description: Row number from the landing CSV. The source has no other line ID.
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests:
+          - unique
+      - name: journal_entry_id
+        data_type: varchar
+        description: The journal entry this line belongs to. Joins to int_journal_entry_headers.
+        constraints:
+          - type: not_null
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('int_journal_entry_headers')
+                field: journal_entry_id
+      - name: posting_date
+        data_type: date
+        description: Date that determines the accounting period the entry is recorded in.
+      - name: entered_at
+        data_type: timestamp
+        description: System timestamp when the entry was keyed into the ledger.
+      - name: posted_by
+        data_type: varchar
+        description: User who entered the journal entry.
+      - name: account_number
+        data_type: varchar
+        description: GL account the line is posted to.
+      - name: account_name
+        data_type: varchar
+        description: Name of the GL account.
+      - name: debit_credit
+        data_type: varchar
+        description: D = debit, C = credit.
+      - name: amount
+        data_type: decimal(18, 2)
+        description: Line amount, always positive. Use debit_credit for the side.
+      - name: description
+        data_type: varchar
+        description: Posting text from the source, e.g. "Rent July".
+      - name: keywords
+        data_type: varchar
+        description: Every keyword found in the description, in alphabetical order.
+        constraints:
+          - type: not_null
+      - name: keyword_count
+        data_type: bigint
+        description: How many keywords were found in the description.
+      - name: category_count
+        data_type: bigint
+        description: >
+          How many different keyword categories were found. Words from different
+          categories, like "urgent" and "error", are a stronger signal than two
+          words from the same one.
+      - name: is_anomaly
+        data_type: boolean
+        description: Anomaly label from the dataset. True if the line is part of a planted anomaly.
+      - name: anomaly_type_code
+        data_type: bigint
+        description: Anomaly scenario number from the dataset. 0 means not an anomaly.

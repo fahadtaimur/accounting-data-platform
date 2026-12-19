@@ -1,0 +1,34 @@
+version: 2
+
+seeds:
+  - name: jet_keyword_list
+    description: >
+      Risky keywords and phrases that show up in descriptions of manual journals.
+      Used by JET 05. In the real world, these keywords should be refined based
+      on audit-driven monitoring.
+    config:
+      column_types:
+        keyword: varchar
+        category: varchar
+    columns:
+      - name: keyword
+        description: Word or phrase to look for, in lowercase.
+        data_tests:
+          - unique
+          - not_null
+      - name: category
+        description: Why the word matters, e.g. correction, manual, etc
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values:
+                  - instruction
+                  - manual
+                  - correction
+                  - reversal
+                  - write_off
+                  - vague
+                  - pressure
+                  - red_flag
+                  - related_party
